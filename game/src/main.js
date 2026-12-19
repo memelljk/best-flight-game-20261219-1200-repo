@@ -405,10 +405,10 @@
       plane.gear = 0; plane.gearTarget = 0; plane.flaps = 0;
     }
     if (name === 'cover') {
-      place(2, 0, 0, 38);
-      plane.x = -438; plane.y = 336; plane.z = 1862;
-      plane.heading = 0.34; plane.pitch = 0.05; plane.roll = 0.34;
-      plane.speed = 64; plane.vs = 3.2; plane.throttle = 0.82;
+      place(2, 6, 1200, 95);
+      plane.x = 420; plane.y = 368; plane.z = 2150;
+      plane.heading = -0.44; plane.pitch = 0.02; plane.roll = -0.36;
+      plane.speed = 60; plane.vs = 1.0; plane.throttle = 0.78;
       plane.propAngle = 0.7;
       say('Sunset City Circuit', 'Thread the gold ring over the harbour turn', 99);
     } else if (name === 'cockpit') {
