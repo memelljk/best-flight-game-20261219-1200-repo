@@ -342,10 +342,10 @@
         Math.sin(plane.roll) * Math.sin(plane.heading)];
       return;
     }
-    var back = 36 + plane.speed * 0.10;
+    var back = 30 + plane.speed * 0.08;
     var desired = [
       plane.x - Math.sin(plane.heading) * back,
-      plane.y + 12.5 - plane.pitch * 16,
+      plane.y + 10.5 - plane.pitch * 16,
       plane.z + Math.cos(plane.heading) * back
     ];
     var groundClear = Math.max(AS.terrainHeight(desired[0], desired[2]), 0) + 4;
@@ -362,7 +362,7 @@
   function updateMarker(W, H) {
     var ring = state.mission.rings[state.ringIndex];
     var target = ring || { x: AS.RUNWAY.x, y: AS.RUNWAY.elev + 26,
-      z: AS.RUNWAY.z - 240 };
+      z: AS.RUNWAY.z + AS.RUNWAY.length / 2 - 80 };
     if (state.phase === 'title' || (state.landedFinal)) { state.marker = null; return; }
     var f = [camTarget[0] - camPos[0], camTarget[1] - camPos[1], camTarget[2] - camPos[2]];
     var fl = Math.hypot(f[0], f[1], f[2]) || 1;
@@ -406,14 +406,14 @@
     }
     if (name === 'cover') {
       place(2, 0, 0, 38);
-      plane.x = -520; plane.y = 348; plane.z = 2120;
-      plane.heading = 0.30; plane.pitch = 0.05; plane.roll = 0.34;
+      plane.x = -438; plane.y = 336; plane.z = 1862;
+      plane.heading = 0.34; plane.pitch = 0.05; plane.roll = 0.34;
       plane.speed = 64; plane.vs = 3.2; plane.throttle = 0.82;
       plane.propAngle = 0.7;
       say('Sunset City Circuit', 'Thread the gold ring over the harbour turn', 99);
     } else if (name === 'cockpit') {
       place(0, AS.MISSIONS[0].rings.length, 2680, 214);
-      plane.x = AS.RUNWAY.x; plane.y = 196; plane.z = AS.RUNWAY.z + 1520;
+      plane.x = AS.RUNWAY.x; plane.y = 106; plane.z = AS.RUNWAY.z + 760;
       plane.heading = 0; plane.pitch = -0.055; plane.roll = 0.02;
       plane.speed = 47; plane.vs = -2.6; plane.throttle = 0.34;
       plane.gear = 1; plane.gearTarget = 1; plane.flaps = 1;
@@ -422,8 +422,8 @@
       say('Final approach', 'Runway ahead · gear down · flaps down', 99);
     } else if (name === 'canyon') {
       place(1, 4, 1150, 126);
-      plane.x = AS.canyonCenterX(3080); plane.y = 252; plane.z = 3080;
-      plane.heading = 0.62; plane.pitch = -0.02; plane.roll = -0.42;
+      plane.x = 2236; plane.y = 240; plane.z = 2796;
+      plane.heading = 0.59; plane.pitch = -0.02; plane.roll = -0.42;
       plane.speed = 58; plane.vs = -1.1; plane.throttle = 0.66;
       plane.propAngle = 2.6;
       say('Canyon Slalom', 'Stay in the channel — the walls are not forgiving', 99);
@@ -440,11 +440,11 @@
     updateCamera(0);
     /* Snap the chase camera exactly behind the staged aeroplane. */
     if (state.phase === 'flying' && state.view === 'chase') {
-      var back = 36 + plane.speed * 0.10;
-      camPos = [plane.x - Math.sin(plane.heading) * back, plane.y + 12.5,
+      var back = 30 + plane.speed * 0.08;
+      camPos = [plane.x - Math.sin(plane.heading) * back, plane.y + 10.5,
         plane.z + Math.cos(plane.heading) * back];
       updateCamera(0);
-      camPos = [plane.x - Math.sin(plane.heading) * back, plane.y + 12.5,
+      camPos = [plane.x - Math.sin(plane.heading) * back, plane.y + 10.5,
         plane.z + Math.cos(plane.heading) * back];
     }
   }
@@ -470,7 +470,8 @@
     updateMarker(W, H);
     renderer.draw({
       camPos: camPos, camTarget: camTarget, camUp: camUp,
-      plane: state.plane,
+      plane: state.view === 'cockpit' && state.phase !== 'title'
+        ? Object.assign({}, state.plane, { visible: false }) : state.plane,
       rings: state.phase === 'title' ? [] : state.mission.rings,
       ringIndex: state.ringIndex,
       ringPulse: state.time,

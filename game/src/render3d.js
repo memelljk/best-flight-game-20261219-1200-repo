@@ -120,7 +120,7 @@
   (function () { var l = Math.hypot(SUN_DIR[0], SUN_DIR[1], SUN_DIR[2]);
     SUN_DIR = SUN_DIR.map(function (v) { return v / l; }); })();
   AS.SUN_DIR = SUN_DIR;
-  var FOG_COLOR = [0.96, 0.72, 0.52];
+  var FOG_COLOR = [0.94, 0.70, 0.52];
 
   var SOLID_VS = [
     'attribute vec3 aPos; attribute vec3 aNor; attribute vec3 aCol; attribute vec2 aUv;',
@@ -143,19 +143,20 @@
     ' lit += base * vec3(0.30,0.16,0.05) * pow(max(dot(normalize(vNor), uSun),0.0), 3.0);',
     ' vec3 col = mix(lit, base * 1.25, uEmissive);',
     ' float dist = distance(uCam, vWorld);',
-    ' float fog = 1.0 - exp(-dist * 0.00016);',
+    ' float fog = 1.0 - exp(-dist * 0.000105);',
     ' col = mix(col, uFog, clamp(fog, 0.0, 0.92) * (1.0 - uEmissive * 0.75));',
     ' gl_FragColor = vec4(col, uAlpha); }'
   ].join('\n');
   var SKY_VS = 'attribute vec3 aPos; varying vec3 vDir; uniform mat4 uMvp;' +
-    'void main(){ vDir = aPos; vec4 p = uMvp * vec4(aPos,1.0); gl_Position = p.xyww; }';
+    'void main(){ vDir = aPos; vec4 p = uMvp * vec4(aPos,1.0);' +
+    ' gl_Position = vec4(p.xy, p.w * 0.99999, p.w); }';
   var SKY_FS = [
     'precision mediump float; varying vec3 vDir; uniform vec3 uSun;',
     'void main(){ vec3 d = normalize(vDir); float h = clamp(d.y, -0.08, 1.0);',
     ' vec3 horizon = vec3(0.99,0.66,0.38); vec3 mid = vec3(0.98,0.80,0.58);',
     ' vec3 zenith = vec3(0.30,0.52,0.82);',
-    ' vec3 col = mix(horizon, mid, smoothstep(0.0,0.16,h));',
-    ' col = mix(col, zenith, smoothstep(0.10,0.62,h));',
+    ' vec3 col = mix(horizon, mid, smoothstep(0.0,0.09,h));',
+    ' col = mix(col, zenith, smoothstep(0.05,0.34,h));',
     ' float s = max(dot(d, uSun), 0.0);',
     ' col += vec3(1.0,0.55,0.22) * pow(s, 9.0) * 0.55;',
     ' col += vec3(1.0,0.78,0.45) * pow(s, 90.0) * 0.9;',
@@ -180,7 +181,7 @@
     ' col += vec3(1.0,0.85,0.60) * sparkle * (0.25 + glint);',
     ' col = mix(col, vec3(0.98,0.68,0.42), fres * 0.45);',
     ' float dist = distance(uCam, vWorld);',
-    ' float fog = 1.0 - exp(-dist * 0.00016);',
+    ' float fog = 1.0 - exp(-dist * 0.000105);',
     ' col = mix(col, uFog, clamp(fog,0.0,0.92));',
     ' gl_FragColor = vec4(col, 0.94); }'
   ].join('\n');
@@ -219,11 +220,11 @@
     var c = document.createElement('canvas'); c.width = 256; c.height = 256;
     var g = c.getContext('2d');
     var rng = AS.mulberry32(4242);
-    g.fillStyle = '#8d8578'; g.fillRect(0, 0, 256, 256);
-    for (var y = 0; y < 16; y++) for (var x = 0; x < 10; x++) {
+    g.fillStyle = '#9a9184'; g.fillRect(0, 0, 256, 256);
+    for (var y = 0; y < 12; y++) for (var x = 0; x < 8; x++) {
       var lit = rng();
       g.fillStyle = lit < 0.42 ? '#ffd98a' : lit < 0.55 ? '#ffb45e' : '#2c3e55';
-      g.fillRect(8 + x * 25, 8 + y * 16, 15, 10);
+      g.fillRect(7 + x * 32, 7 + y * 21, 19, 13);
     }
     var tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -391,6 +392,18 @@
       geo.tube([bx, 60, bz + (cI > 0 ? 95 : -95)], [bx, 36, bz + cI * 34],
         0.35, 0.35, 4, [0.95,0.95,0.95]);
     }
+    /* Red-rock spires and hoodoos along the canyon walls. */
+    var spireRng = AS.mulberry32(31337);
+    for (var sI = 0; sI < 30; sI++) {
+      var sz2 = 500 + spireRng() * 3200;
+      var side = spireRng() < 0.5 ? -1 : 1;
+      var sx2 = AS.canyonCenterX(sz2) + side * (400 + spireRng() * 520);
+      var sy = AS.terrainHeight(sx2, sz2);
+      if (sy < 90) continue;
+      var sh = 26 + spireRng() * 62, sr = 30 + spireRng() * 44;
+      var reds = [[0.72,0.38,0.24],[0.80,0.48,0.30],[0.62,0.32,0.20]];
+      geo.tube([sx2, sy - 10, sz2], [sx2, sy + sh, sz2], sr, sr * 0.52, 7, reds[sI % 3], true);
+    }
     /* Sailboats on the bay. */
     var rng = AS.mulberry32(777);
     for (var bI = 0; bI < 9; bI++) {
@@ -415,8 +428,8 @@
         var oz = (rng() - 0.5) * cloud.s * 0.7;
         var r = cloud.s * (0.22 + rng() * 0.2);
         var warm = 0.92 + rng() * 0.08;
-        geo.sphere(cloud.x + ox, cloud.y + (rng() - 0.5) * 36, cloud.z + oz,
-          r, r * 0.34, r * 0.72, [1.0 * warm, 0.90 * warm, 0.84 * warm], 9, 6);
+        geo.sphere(cloud.x + ox, cloud.y + (rng() - 0.5) * 30, cloud.z + oz,
+          r, r * 0.33, r * 0.70, [1.02 * warm, 0.95 * warm, 0.90 * warm], 12, 8);
       }
     });
     return geo;
@@ -509,7 +522,7 @@
     var waterGeo = new Geo();
     waterGeo.quad([-9000,0.4,9000],[9000,0.4,9000],[9000,0.4,-9000],[-9000,0.4,-9000],[1,1,1]);
     var skyGeo = new Geo();
-    skyGeo.sphere(0, 0, 0, 1, 1, 1, [1,1,1], 24, 14);
+    skyGeo.box(0, 0, 0, 2, 2, 2, [1,1,1]); /* planar faces: exact ray dirs */
 
     this.buffers = {
       terrain: this.upload(buildTerrainGeo()),
@@ -522,7 +535,7 @@
       fieldGlow: this.upload(field.glow),
       marks: this.upload(marks.solid),
       marksGlow: this.upload(marks.glow),
-      clouds: this.upload(buildCloudGeo(AS.scatterClouds(2468, 42))),
+      clouds: this.upload(buildCloudGeo(AS.scatterClouds(2468, 34))),
       plane: this.upload(buildPlaneGeo()),
       gear: this.upload(buildGearGeo()),
       prop: this.upload(buildPropGeo()),
@@ -598,7 +611,7 @@
     gl.clearColor(FOG_COLOR[0], FOG_COLOR[1], FOG_COLOR[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    /* Sky dome (depth pinned to far plane). */
+    /* Sky dome (depth pinned just inside the far plane). */
     gl.depthMask(false);
     this.drawGeo(this.sky, this.buffers.sky, mul(proj, lookAt([0,0,0],
       [state.camTarget[0] - state.camPos[0], state.camTarget[1] - state.camPos[1],
@@ -624,7 +637,8 @@
     (state.rings || []).forEach(function (ring, i) {
       var done = i < state.ringIndex, active = i === state.ringIndex;
       var next = i === state.ringIndex + 1;
-      if (!done && !active && !next && i > state.ringIndex + 3) return;
+      if (done) return;
+      if (!active && !next && i > state.ringIndex + 2) return;
       var tint = done ? [0.25, 0.95, 0.45] : active ? [1.0, 0.72, 0.10]
         : next ? [0.75, 0.85, 1.0] : [0.55, 0.62, 0.75];
       var pulse = active ? 1 + Math.sin(state.ringPulse * 4.2) * 0.035 : 1;
@@ -645,7 +659,7 @@
     /* Clouds drift slowly east. */
     var drift = (state.time * 6) % 10400;
     this.drawGeo(this.solid, this.buffers.clouds, vp,
-      translate(drift > 5200 ? drift - 10400 : drift, 0, 0), { emissive: 0.42 });
+      translate(drift > 5200 ? drift - 10400 : drift, 0, 0), { emissive: 0.66 });
 
     /* Aeroplane + shadow + propeller blur. */
     var p = state.plane;

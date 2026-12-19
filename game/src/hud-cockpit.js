@@ -114,8 +114,8 @@
   }
 
   /* ---------- shared HUD pieces ---------- */
-  function compassTape(g, W, headingDeg) {
-    var w = Math.min(460, W * 0.42), x = W / 2 - w / 2, y = 16, h = 40;
+  function compassTape(g, W, headingDeg, yTop) {
+    var w = Math.min(460, W * 0.42), x = W / 2 - w / 2, y = yTop || 16, h = 40;
     panel(g, x, y, w, h, 10);
     g.save(); rr(g, x, y, w, h, 10); g.clip();
     var pxPerDeg = w / 120;
@@ -167,10 +167,11 @@
     text(g, unit, x + w / 2, y + h + 13, 11.5, DIM, 'center', SANS, 700);
   }
 
-  function scorePanel(g, state) {
-    var x = 18, y = 16, w = 252, h = state.mission.rings.length ? 104 : 78;
+  function scorePanel(g, state, ox, oy) {
+    var x = ox == null ? 18 : ox, y = oy == null ? 16 : oy;
+    var w = 292, h = state.mission.rings.length ? 114 : 78;
     panel(g, x, y, w, h, 12);
-    text(g, state.mission.name.toUpperCase(), x + 16, y + 22, 15, GOLD, 'left', SANS, 800);
+    text(g, state.mission.name.toUpperCase(), x + 16, y + 22, 14.5, GOLD, 'left', SANS, 800);
     text(g, state.difficulty.name + ' · ×' + state.difficulty.mult, x + w - 14, y + 22,
       12.5, DIM, 'right', SANS, 700);
     if (state.mission.rings.length) {
@@ -179,7 +180,7 @@
         x + 16, y + 50, 16, INK, 'left', MONO, 700);
       for (var i = 0; i < total; i++) {
         g.beginPath();
-        g.arc(x + 18 + i * 18, y + 76, 6, 0, Math.PI * 2);
+        g.arc(x + 18 + i * 18, y + 74, 6, 0, Math.PI * 2);
         g.fillStyle = i < state.ringIndex ? '#3ddc74' : i === state.ringIndex ? GOLD
           : 'rgba(255,255,255,0.28)';
         g.fill();
@@ -216,7 +217,7 @@
     var dist = m.dist >= 1000 ? (m.dist / 1000).toFixed(1) + ' km'
       : Math.round(m.dist) + ' m';
     shadowText(g, (state.ringIndex < state.mission.rings.length ? 'RING ' : 'RUNWAY ') + dist,
-      x, y + 36, 14.5, GOLD, 'center', MONO, 800);
+      x, y > H * 0.52 ? y - 38 : y + 36, 14.5, GOLD, 'center', MONO, 800);
   }
 
   function warningsAndMessage(g, W, H, state) {
@@ -233,6 +234,7 @@
         shadowText(g, state.subMessage, W / 2, H * 0.185 + 36, 17, GOLD, 'center', SANS, 700);
       }
     }
+    if (state.view === 'cockpit') return; /* panel lamps carry this instead */
     /* Status chips: gear / flaps / brake. */
     var chips = [
       ['GEAR ' + (plane.gearTarget ? 'DOWN' : 'UP'), plane.gearTarget ? TEAL : DIM],
@@ -315,10 +317,6 @@
   }
   function drawCockpit(g, W, H, state) {
     var plane = state.plane;
-    compassTape(g, W, AS.headingDeg(plane.heading));
-    scorePanel(g, state);
-    gateMarker(g, W, H, state);
-
     var panelH = Math.min(300, H * 0.42), panelY = H - panelH;
     /* Canopy pillars + glareshield. */
     var grad = g.createLinearGradient(0, panelY - 46, 0, H);
@@ -336,13 +334,15 @@
     g.stroke();
     g.fillStyle = '#171c25';
     g.beginPath(); /* left pillar */
-    g.moveTo(0, 0); g.lineTo(64, 0); g.lineTo(150, panelY + 30); g.lineTo(0, panelY + 60);
+    g.moveTo(0, 0); g.lineTo(38, 0); g.lineTo(92, panelY + 30); g.lineTo(0, panelY + 60);
     g.closePath(); g.fill();
     g.beginPath(); /* right pillar */
-    g.moveTo(W, 0); g.lineTo(W - 64, 0); g.lineTo(W - 150, panelY + 30); g.lineTo(W, panelY + 60);
+    g.moveTo(W, 0); g.lineTo(W - 38, 0); g.lineTo(W - 92, panelY + 30); g.lineTo(W, panelY + 60);
     g.closePath(); g.fill();
-    g.fillRect(0, 0, W, 30); /* header rail */
-    text(g, 'AURELIA  SKYWAYS', W / 2, 16, 13, 'rgba(255,214,150,0.85)', 'center', SANS, 800);
+    /* Instruments that live on the glass, drawn over the frame. */
+    compassTape(g, W, AS.headingDeg(plane.heading), 14);
+    scorePanel(g, state, 52, 14);
+    gateMarker(g, W, H, state);
 
     var cy = panelY + panelH * 0.56;
     var r = Math.min(74, panelH * 0.30);
@@ -351,21 +351,23 @@
 
     /* Airspeed indicator. */
     var asiX = cx0 - gap * 1.5;
-    dial(g, asiX, cy, r, 'KNOTS');
+    dial(g, asiX, cy, r, '');
+    text(g, 'KNOTS', asiX, cy - r * 0.40, r * 0.155, DIM, 'center', SANS, 800);
     for (var kt = 0; kt <= 240; kt += 20) {
       var a = (-225 + kt / 240 * 270) * Math.PI / 180;
       var x1 = asiX + Math.sin(a) * r * 0.80, y1 = cy - Math.cos(a) * r * 0.80;
       var x2 = asiX + Math.sin(a) * r * 0.94, y2 = cy - Math.cos(a) * r * 0.94;
       g.strokeStyle = kt < AS.stallSpeed(plane) * AS.KT ? RED : INK; g.lineWidth = 2.4;
       g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
-      text(g, String(kt), asiX + Math.sin(a) * r * 0.63, cy - Math.cos(a) * r * 0.63,
+      if (kt % 40 === 0) text(g, String(kt),
+        asiX + Math.sin(a) * r * 0.63, cy - Math.cos(a) * r * 0.63,
         r * 0.20, INK, 'center', MONO, 700);
     }
     needle(g, asiX, cy, r, (-225 + clamp(plane.speed * AS.KT, 0, 240) / 240 * 270) * Math.PI / 180, GOLD);
 
     /* Attitude indicator. */
     var attX = cx0 - gap * 0.5;
-    dial(g, attX, cy, r, 'ATTITUDE');
+    dial(g, attX, cy, r, '');
     g.save();
     g.beginPath(); g.arc(attX, cy, r - 2, 0, Math.PI * 2); g.clip();
     g.translate(attX, cy); g.rotate(-plane.roll);
@@ -392,7 +394,7 @@
 
     /* Altimeter (100 ft needle, 1000 ft needle, digital window). */
     var altX = cx0 + gap * 0.5;
-    dial(g, altX, cy, r, 'ALT · FT');
+    dial(g, altX, cy, r, '');
     for (var i = 0; i < 10; i++) {
       var aa = i / 10 * Math.PI * 2;
       text(g, String(i), altX + Math.sin(aa) * r * 0.74, cy - Math.cos(aa) * r * 0.74,
@@ -408,11 +410,11 @@
     needle(g, altX, cy, r, ((altFt % 1000) / 1000) * Math.PI * 2, GOLD, 3.2);
     rr(g, altX - 40, cy + r * 0.24, 80, 26, 6);
     g.fillStyle = 'rgba(255,197,61,0.92)'; g.fill();
-    text(g, String(Math.round(altFt)), altX, cy + r * 0.24 + 14, 16, '#23160a', 'center', MONO, 800);
+    text(g, Math.round(altFt) + ' FT', altX, cy + r * 0.24 + 14, 15, '#23160a', 'center', MONO, 800);
 
     /* Heading rose + variometer combined dial. */
     var hdgX = cx0 + gap * 1.5;
-    dial(g, hdgX, cy, r, 'HEADING');
+    dial(g, hdgX, cy, r, '');
     var hdg = AS.headingDeg(plane.heading);
     for (var dI = 0; dI < 12; dI++) {
       var deg = dI * 30, ang = (deg - hdg) * Math.PI / 180;
@@ -431,12 +433,12 @@
     g.moveTo(hdgX - r * 0.20, cy + r * 0.30); g.lineTo(hdgX + r * 0.20, cy + r * 0.30);
     g.stroke();
     var vsFpm = plane.vs * AS.FT * 60;
-    text(g, 'VS ' + (vsFpm >= 0 ? '+' : '') + Math.round(vsFpm / 10) * 10,
-      hdgX, cy + r * 0.58, r * 0.20, vsFpm >= 0 ? TEAL : CORAL, 'center', MONO, 800);
+    text(g, 'VS ' + (vsFpm >= 0 ? '+' : '') + Math.round(vsFpm / 10) * 10 + ' FPM',
+      hdgX, cy + r + 26, 14.5, vsFpm >= 0 ? TEAL : CORAL, 'center', MONO, 800);
 
     /* GPS minimap on the left of the panel, throttle quadrant on the right. */
-    var mapSize = Math.min(168, panelH * 0.62);
-    drawMinimap(g, Math.max(26, cx0 - gap * 2.15 - mapSize / 2), cy - mapSize / 2, mapSize, state);
+    var mapSize = Math.min(152, panelH * 0.58);
+    drawMinimap(g, 34, cy - mapSize / 2, mapSize, state);
     var qx = Math.min(W - 92, cx0 + gap * 2.15), qy = cy - r;
     panel(g, qx - 34, qy - 8, 76, r * 2 + 16, 12);
     text(g, 'THR', qx + 4, qy + 12, 12.5, DIM, 'center', SANS, 800);
@@ -531,10 +533,10 @@
     });
     shadowText(g, 'Press 1–4 or click a course to fly · ← → wind',
       W / 2, dy + 52, 15, '#ffe9c4', 'center', SANS, 700);
-    panel(g, W / 2 - 430, H - 64, 860, 46, 12);
+    panel(g, W / 2 - 545, H - 64, 1090, 46, 12);
     text(g, 'W/S or ↑/↓ pitch · A/D or ←/→ bank · Shift/Ctrl throttle · F flaps · G gear · ' +
       'B brake · C cockpit · hold mouse to steer · P pause · R restart · M mute',
-      W / 2, H - 40, 14, INK, 'center', SANS, 600);
+      W / 2, H - 40, 13.5, INK, 'center', SANS, 600);
   };
 
   function centrePanel(g, W, H, w, h) {

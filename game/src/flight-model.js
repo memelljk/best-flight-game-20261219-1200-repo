@@ -70,8 +70,8 @@
     plane.pitch = lerp(plane.pitch, targetPitch, 1 - Math.exp(-dt * 2.6));
 
     /* Energy: engine pushes, drag and climbing bleed, diving gains. */
-    var drag = 0.0016 * plane.speed * plane.speed
-      + plane.gear * 1.1 + plane.flaps * 1.6 + Math.abs(plane.roll) * 1.4;
+    var drag = 0.00135 * plane.speed * plane.speed
+      + plane.gear * 0.8 + plane.flaps * 1.1 + Math.abs(plane.roll) * 1.4;
     var thrust = plane.throttle * 17;
     var gravityAlongPath = -Math.sin(plane.pitch) * 9.8;
     plane.speed = clamp(plane.speed + (thrust - drag + gravityAlongPath) * dt, 8, 128);
@@ -81,7 +81,8 @@
       / Math.max(plane.speed, 26);
     plane.heading += turnRate * dt;
 
-    var climb = Math.sin(plane.pitch) * plane.speed;
+    var climb = Math.sin(plane.pitch) * plane.speed
+      - 48 / Math.max(plane.speed, 20); /* induced sink: level pitch still descends */
     if (plane.stalled) climb -= (stallSpeed(plane) - plane.speed) * 0.85;
     plane.vs = lerp(plane.vs, climb, 1 - Math.exp(-dt * 2.2));
 

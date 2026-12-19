@@ -89,10 +89,10 @@
     /* South-east canyon: a high red plateau with a winding carved channel. */
     var canyonMask = smoothstep(500, 1500, z) * smoothstep(700, 1500, x);
     if (canyonMask > 0) {
-      var plateau = 255 + fbm(x * 0.0008 + 21, z * 0.0008, 3) * 70;
+      var plateau = 262 + fbm(x * 0.0008 + 21, z * 0.0008, 3) * 55;
       var dc = Math.abs(x - canyonCenterX(z));
-      var channel = Math.exp(-(dc * dc) / (2 * 240 * 240));
-      var canyonH = lerp(plateau, 46 + fbm(z * 0.002, 4, 2) * 18, channel);
+      var channel = Math.pow(Math.exp(-(dc * dc) / (2 * 205 * 205)), 0.62);
+      var canyonH = lerp(plateau, 44 + fbm(z * 0.002, 4, 2) * 16, channel);
       h = lerp(h, Math.max(h, canyonH), canyonMask);
     }
     /* River valley from the foothills to the sea. */
@@ -169,10 +169,11 @@
     }
     /* Canyon reds override by region and steepness. */
     var canyonMask = smoothstep(700, 1500, z) * smoothstep(900, 1600, x);
-    if (canyonMask > 0 && h > 40) {
-      var band = 0.5 + 0.5 * Math.sin(h * 0.11 + n * 3.0);
-      var red = mix3(PAL.canyonFloor, PAL.canyonWall, clamp(band * 0.7 + slope * 0.8, 0, 1));
-      col = mix3(col, red, canyonMask * smoothstep(40, 90, h));
+    if (canyonMask > 0 && h > 26) {
+      var band = 0.5 + 0.5 * Math.sin(h * 0.07 + n * 2.0);
+      var strata = mix3([0.62, 0.34, 0.22], [0.86, 0.60, 0.40], band);
+      var red = mix3(PAL.canyonFloor, strata, clamp(0.30 + slope * 1.05, 0, 1));
+      col = mix3(col, red, canyonMask * smoothstep(28, 58, h));
     }
     /* River ribbon. */
     var dr = Math.abs(z - riverZ(x));
@@ -186,8 +187,8 @@
     col = mix3(col, PAL.cityGround, smoothstep(CITY.radius * 0.95, CITY.radius * 0.7, dc) * 0.92);
     /* Rock then snow with altitude and steepness. */
     col = mix3(col, PAL.cliff, smoothstep(0.45, 0.95, slope) * smoothstep(60, 160, h));
-    col = mix3(col, PAL.rock, smoothstep(300, 430, h) * 0.75);
-    col = mix3(col, PAL.snow, smoothstep(400, 520, h + n * 70) * smoothstep(1.15, 0.55, slope));
+    col = mix3(col, [0.31, 0.30, 0.34], smoothstep(270, 410, h) * 0.85);
+    col = mix3(col, PAL.snow, smoothstep(470, 590, h + n * 60) * smoothstep(1.15, 0.55, slope));
     var shade = 0.92 + n * 0.16;
     return [clamp(col[0] * shade, 0, 1), clamp(col[1] * shade, 0, 1), clamp(col[2] * shade, 0, 1)];
   }
@@ -205,9 +206,9 @@
         var d = Math.sqrt((x - CITY.x) * (x - CITY.x) + (z - CITY.z) * (z - CITY.z));
         if (d > CITY.radius * 0.92 || rng() < 0.16) continue;
         var centrality = 1 - d / (CITY.radius * 0.92);
-        var height = 26 + Math.pow(centrality, 1.6) * 175 + rng() * 42;
+        var height = 30 + Math.pow(centrality, 1.5) * 215 + rng() * 48;
         buildings.push({
-          x: x, z: z, w: 44 + rng() * 30, d: 44 + rng() * 30,
+          x: x, z: z, w: 38 + rng() * 26, d: 38 + rng() * 26,
           h: height, tone: rng(), rot: (rng() < 0.5 ? 0 : Math.PI / 2)
         });
       }
@@ -229,6 +230,7 @@
       var dc = Math.sqrt((x - CITY.x) * (x - CITY.x) + (z - CITY.z) * (z - CITY.z));
       if (dc < CITY.radius * 1.05) continue;
       if (Math.abs(x - RUNWAY.x) < 260 && Math.abs(z - RUNWAY.z) < RUNWAY.length * 0.75) continue;
+      if (x > 1050 && z > 650) continue; /* bare red rock in the canyon */
       var density = fbm(x * 0.0009 + 51, z * 0.0009, 3);
       if (rng() > density * 1.25) continue;
       trees.push({ x: x, z: z, h: h, s: 0.75 + rng() * 0.9, tone: rng() });
@@ -243,7 +245,7 @@
     for (var i = 0; i < count; i++) {
       clouds.push({
         x: (rng() * 2 - 1) * 5200, z: (rng() * 2 - 1) * 5200,
-        y: 780 + rng() * 420, s: 260 + rng() * 520, puffs: 4 + Math.floor(rng() * 4),
+        y: 980 + rng() * 460, s: 190 + rng() * 330, puffs: 5 + Math.floor(rng() * 4),
         seed: Math.floor(rng() * 1e9)
       });
     }
