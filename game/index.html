@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurelia Skyways — 3D Flight over Coast, Canyon &amp; City</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+<div id="fallback" hidden>
+  <h1>Aurelia Skyways</h1>
+  <p>This flight game needs WebGL. Please try a desktop browser with hardware acceleration enabled.</p>
+</div>
+<script src="src/world.js"></script>
+<script src="src/render3d.js"></script>
+<script src="src/flight-model.js"></script>
+<script src="src/hud-cockpit.js"></script>
+<script src="src/audio-synth.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
